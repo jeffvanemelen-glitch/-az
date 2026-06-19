@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Wallet & Cryptography Exploration Suite</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Consolas', 'Courier New', monospace; }
+        body { 
+            background: #02040a; 
+            color: #38bdf8; 
+            padding: 20px;
+            margin: 0;
+            position: relative;
+            overflow-x: hidden;
+        }
+        /* Matrix canvas achtergrond */
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+        .container { 
+            max-width: 1300px; 
+            margin: 0 auto; 
+            background: rgba(15, 23, 42, 0.93); 
+            padding: 30px; 
+            border-radius: 12px; 
+            border: 1px solid #10b981;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.2);
+            backdrop-filter: blur(5px);
+        }
+        h1, h2, h3 { text-transform: uppercase; letter-spacing: 2px; margin-top: 0; text-shadow: 0 0 8px rgba(56, 189, 248, 0.4); }
+        h1 { text-align: center; color: #f8fafc; font-size: 28px; margin-bottom: 5px; }
+        .version { text-align: center; color: #10b981; font-size: 12px; margin-bottom: 25px; font-weight: bold; }
+        
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        @media(max-width: 1024px) { .grid-layout { grid-template-columns: 1fr; } }
+
+        .card {
+            background: #020617;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .card-title { color: #10b981; font-size: 14px; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold; }
+        
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: #020617;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        }
+        .btn:hover { background: #34d399; transform: translateY(-1px); }
+        .btn-stop { background: linear-gradient(135deg, #dc2626, #ef4444) !important; color: white !important; box-shadow: 0 0 15px rgba(239, 68, 68, 0.3) !important; }
+
+        /* Loggers */
+        .log-box {
+            background: #010409;
+            padding: 15px;
+            border-radius: 6px;
+            max-height: 350px;
+            overflow-y: auto;
+            border: 1px solid #1e293b;
+            display: flex;
+            flex-direction: column-reverse;
+        }
+        .log-line {
+            padding: 8px 0;
+            border-bottom: 1px solid #0f172a;
+            font-size: 11px;
+            word-break: break-all;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            font-weight: bold;
+            border-radius: 4px;
+            font-size: 10px;
+            color: #fff;
+            margin-right: 5px;
+        }
+        .badge-eth { background: #627eea; }
+        .badge-btc { background: #f7931a; }
+        .badge-sol { background: #a855f7; }
+
+        /* Metrics */
+        .metric-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+        .metric-val { color: #f8fafc; font-weight: bold; }
+        
+        /* Visual elements */
+        .progress-container { background: #1e293b; height: 10px; border-radius: 5px; overflow: hidden; margin: 10px 0; }
+        .progress-bar { background: #10b981; width: 0%; height: 100%; transition: width 0.1s; box-shadow: 0 0 8px #10b981; }
+        #liveChart { width: 100%; height: 80px; background: #010409; border: 1px solid #1e293b; border-radius: 4px; margin-top: 10px; }
+
+        /* Input Elements */
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            background: #010409;
+            border: 1px solid #334155;
+            color: #fff;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        .input-field:focus { outline: none; border-color: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.3); }
+        label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 5px; text-transform: uppercase; }
+        .info-text { color: #94a3b8; font-size: 12px; line-height: 1.5; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+
+<div class="container">
+    <h1>Quantum Cryptography Diagnostics Suite</h1>
+    <div class="version">System Kernel v6.0.0 // Multi-Threaded Simulator Node</div>
+    
+    <button id="mainToggle" class="btn" onclick="handleEngineToggle()">Initialiseer Core Engine</button>
+
+    <div class="grid-layout" style="margin-top: 20px;">
+        <!-- LINKER KOLOM -->
+        <div>
+            <!-- Module 1: Live Generator Stream -->
+            <div class="card">
+                <div class="card-title">Real-Time Cryptografische Sleutelstroom</div>
+                <div class="log-box" id="terminalLog">
+                    <div style="color: #475569; text-align: center; padding: 10px;">Wacht op systeemactivatie...</div>
+                </div>
+            </div>
+
+            <!-- Module 2: Handtekening Simulator -->
+            <div class="card">
+                <div class="card-title">Asymmetrische Digitale Handtekening Simulator</div>
+                <div class="info-text">Bootst de werking van ECDSA/Ed25519 transactie-ondertekening na zonder blootstelling van de actieve sleutels.</div>
+                <label for="signMessage">Data String / Transactie Inhoud:</label>
+                <input type="text" id="signMessage" class="input-field" value="Transfer 10.00 SOL to Node_Beta" oninput="simulateSignature()">
+                
+                <label>Actieve Private Key (Lokaal RAM):</label>
+                <div id="activeSigningKey" style="font-size: 11px; color: #f59e0b; margin-bottom: 10px; word-break: break-all;">Standby mode</div>
+                
+                <label>Berekende Digitale Handtekening:</label>
+                <div id="generatedSignature" style="font-size: 11px; color: #10b981; word-break: break-all; background: #010409; padding: 10px; border-radius: 4px; border: 1px solid #1e293b;">Wacht op invoersleutel...</div>
+            </div>
+
+            <!-- NIEUWE TOOL: BIP39 Mnemonic Reconstructor -->
+            <div class="card">
+                <div class="card-title">Tool: BIP39 Mnemonic Woord Hersteller</div>
+                <div class="info-text">Voer hieronder 11 woorden in van een herstelreeks om te simuleren hoe wiskundige algoritmen missende database-segmenten herberekenen.</div>
+                <input type="text" id="mnemonicInput" class="input-field" placeholder="Typ 11 woorden gescheiden door spaties...">
+                <button class="btn" style="padding: 10px; font-size: 14px;" onclick="reconstructMnemonic()">Bereken Mogelijke Combinaties</button>
+                <div style="margin-top: 10px; font-size: 12px;">Resultaat: <span id="reconstructOutput" style="color: #f59e0b; font-weight: bold;">Wacht op invoer...</span></div>
+            </div>
+        </div>
+
+        <!-- RECHTER KOLOM -->
+        <div>
+            <!-- Module 3: Telemetrie & Grafiek -->
+            <div class="card">
+                <div class="card-title">Systeem Telemetrie</div>
+                <div class="metric-row"><span>Systeem Status:</span><span id="engineStatus" style="color: #ef4444; font-weight: bold;">STANDBY</span></div>
+                <div class="metric-row"><span>Totaal Berekend:</span><span id="globalCounter" class="metric-val">0</span></div>
+                <div class="metric-row"><span>Generatie Snelheid:</span><span><span id="speedIndicator" class="metric-val">0</span> keys/s</span></div>
+                <div class="progress-container">
+                    <div id="speedVisualBar" class="progress-bar"></div>
+                </div>
+                <canvas id="liveChart"></canvas>
+            </div>
+
+            <!-- Module 4: Kans- en Entropie Calculator -->
+            <div class="card">
+                <div class="card-title">Wiskundige Kansberekening</div>
+                <div class="metric-row"><span>Entropie Sterkte:</span><span class="metric-val" style="color: #10b981;">256-Bit SHA</span></div>
+                <div class="metric-row"><span>Wiskundige Matrix:</span><span class="metric-val" style="font-size: 10px;">1.15 x 10<sup>77</sup></span></div>
+                <div class="metric-row"><span>Kans op botsing:</span><span style="color: #ef4444; font-weight: bold;">Vrijwel 0%</span></div>
+            </div>
+
+            <!-- Module 5: Hex naar ASCII Converter -->
+            <div class="card">
+                <div class="card-title">Hexadecimale Sleutel Decoder</div>
+                <input type="text" id="hexToTextField" class="input-field" placeholder="Voer hex in (bijv: 5175616e74756d)..." oninput="executeHexConversion()">
+                <div style="font-size: 12px;">ASCII Output: <span id="hexToTextOutput" style="color: #a855f7; font-weight: bold;">Leeg</span></div>
+            </div>
+
+            <!-- NIEUW: Systeem Audit Logboek -->
+            <div class="card">
+                <div class="card-title">Systeem Audit Logboek</div>
+                <div id="auditTrailLog" style="font-size: 10px; color: #64748b; height: 110px; overflow-y: auto; line-height: 1.4;">
+                    [SYS] Node gestart in secure standby.<br>
